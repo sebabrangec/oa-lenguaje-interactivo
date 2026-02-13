@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador de OA Lenguaje</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .card-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-transition:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+
+        /* Colores por Eje */
+        .badge-Lectura { background-color: #dbeafe; color: #1e40af; }
+        .badge-Escritura { background-color: #fef3c7; color: #92400e; }
+        .badge-Comunicación-Oral { background-color: #dcfce7; color: #166534; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 text-center md:text-left flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-800 flex items-center justify-center md:justify-start gap-3">
+                    <i class="fas fa-book-open text-blue-600"></i>
+                    Explorador de OA Lenguaje
+                </h1>
+                <p class="text-slate-500 mt-2">Gestión y visualización de Objetivos de Aprendizaje - Ed. Básica</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex items-center gap-4">
+                    <div class="text-right">
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Progreso Global</span>
+                        <div class="text-xl font-bold text-blue-600" id="global-stats">0/0 OA</div>
+                    </div>
+                    <div class="w-32 h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="global-progress-bar" class="progress-bar h-full bg-blue-500 w-0"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Filters -->
+        <nav class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-600 ml-1">Nivel Escolar</label>
+                <select id="filter-level" class="w-full p-3 rounded-lg border border-slate-200 bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                    <option value="1">1° Básico</option>
+                    <option value="2">2° Básico</option>
+                    <option value="3">3° Básico</option>
+                    <option value="4">4° Básico</option>
+                    <option value="5">5° Básico</option>
+                    <option value="6">6° Básico</option>
+                </select>
+            </div>
+            <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-600 ml-1">Eje Temático</label>
+                <div class="flex gap-1">
+                    <button onclick="setEje('Todos')" class="eje-btn flex-1 py-3 px-1 rounded-lg border bg-white text-xs font-medium transition-all hover:border-blue-400 active" data-eje="Todos">Todos</button>
+                    <button onclick="setEje('Lectura')" class="eje-btn flex-1 py-3 px-1 rounded-lg border bg-white text-xs font-medium transition-all hover:border-blue-400" data-eje="Lectura">Lectura</button>
+                    <button onclick="setEje('Escritura')" class="eje-btn flex-1 py-3 px-1 rounded-lg border bg-white text-xs font-medium transition-all hover:border-blue-400" data-eje="Escritura">Escritura</button>
+                    <button onclick="setEje('Comunicación Oral')" class="eje-btn flex-1 py-3 px-1 rounded-lg border bg-white text-xs font-medium transition-all hover:border-blue-400" data-eje="Comunicación Oral">Oralidad</button>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <label class="text-sm font-semibold text-slate-600 ml-1">Búsqueda</label>
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-4 text-slate-400"></i>
+                    <input type="text" id="search-oa" placeholder="Buscar por palabra clave..." class="w-full p-3 pl-10 rounded-lg border border-slate-200 bg-white shadow-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content Grid -->
+        <div id="oa-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- OA Cards will be injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-20">
+            <i class="fas fa-folder-open text-5xl text-slate-200 mb-4"></i>
+            <p class="text-slate-500 italic">No se encontraron objetivos con esos criterios.</p>
+        </div>
+    </div>
+
+    <!-- Notification system -->
+    <div id="notification" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 text-white px-6 py-3 rounded-lg shadow-2xl flex items-center gap-3 z-50">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span id="notification-text">Progreso actualizado</span>
+    </div>
+
+    <script>
+        // Data Mockup completo para demostración
+        const oaData = [
+            // 1° Básico
+            { id: 1, level: 1, eje: "Lectura", title: "Fomento de la lectura", desc: "Reconocer que los textos escritos transmiten mensajes y que son escritos por alguien para cumplir un propósito." },
+            { id: 2, level: 1, eje: "Lectura", title: "Conciencia fonológica", desc: "Reconocer que las palabras son unidades de significado separadas por espacios en el texto escrito." },
+            { id: 3, level: 1, eje: "Escritura", title: "Escritura de palabras", desc: "Experimentar con la escritura para comunicar hechos, ideas y sentimientos, entre otros." },
+            { id: 4, level: 1, eje: "Comunicación Oral", title: "Comprensión oral", desc: "Comprender textos orales (expresiones, relatos, instrucciones) para obtener información y desarrollar curiosidad." },
+            
+            // 2° Básico
+            { id: 5, level: 2, eje: "Lectura", title: "Lectura fluida", desc: "Leer textos significativos que incluyan palabras con hiatos y diptongos, respetando la puntuación." },
+            { id: 6, level: 2, eje: "Lectura", title: "Comprensión de narraciones", desc: "Demostrar comprensión de las narraciones leídas: extrayendo información explícita e implícita." },
+            { id: 7, level: 2, eje: "Escritura", title: "Escritura creativa", desc: "Escribir creativamente narraciones (experiencias personales, relatos de hechos) que tengan inicio, desarrollo y desenlace." },
+            
+            // 3° Básico
+            { id: 8, level: 3, eje: "Lectura", title: "Profundizar lectura", desc: "Leer y familiarizarse con un amplio repertorio de literatura para aumentar su conocimiento del mundo." },
+            { id: 9, level: 3, eje: "Escritura", title: "Planificación de textos", desc: "Escribir, revisar y editar sus textos para satisfacer un propósito y transmitir sus ideas con claridad." },
+            
+            // 4° Básico
+            { id: 10, level: 4, eje: "Lectura", title: "Análisis de poemas", desc: "Comprender poemas adecuados a su nivel e interpretar el lenguaje figurado presente en ellos." },
+            { id: 11, level: 4, eje: "Comunicación Oral", title: "Participación en debates", desc: "Participar activamente en conversaciones grupales sobre textos leídos o escuchados." },
+            
+            // 5° Básico
+            { id: 12, level: 5, eje: "Lectura", title: "Fuentes de información", desc: "Leer y familiarizarse con un amplio repertorio de literatura para aumentar su conocimiento del mundo." },
+            { id: 13, level: 5, eje: "Escritura", title: "Investigación", desc: "Escribir artículos informativos para comunicar información sobre un tema." },
+
+            // 6° Básico
+            { id: 14, level: 6, eje: "Lectura", title: "Análisis crítico", desc: "Leer y comprender textos no literarios para ampliar su conocimiento del mundo y formar una opinión." },
+            { id: 15, level: 6, eje: "Comunicación Oral", title: "Exposiciones", desc: "Expresarse de manera coherente y articulada sobre temas de su interés." }
+        ];
+
+        // State management
+        let currentEje = "Todos";
+        let currentLevel = 1;
+        let searchQuery = "";
+        let completedOAs = new Set();
+
+        const container = document.getElementById('oa-container');
+        const emptyState = document.getElementById('empty-state');
+        const filterLevel = document.getElementById('filter-level');
+        const searchInput = document.getElementById('search-oa');
+
+        function init() {
+            setEje('Todos');
+            updateStats();
+        }
+
+        function setEje(eje) {
+            currentEje = eje;
+            document.querySelectorAll('.eje-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                if(btn.dataset.eje === eje) {
+                    btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                }
+            });
+            render();
+        }
+
+        filterLevel.addEventListener('change', (e) => {
+            currentLevel = parseInt(e.target.value);
+            render();
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.toLowerCase();
+            render();
+        });
+
+        function toggleComplete(id) {
+            if(completedOAs.has(id)) {
+                completedOAs.delete(id);
+                showNotification("Marcado como pendiente");
+            } else {
+                completedOAs.add(id);
+                showNotification("¡Objetivo completado!");
+            }
+            render();
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = oaData.length;
+            const completed = completedOAs.size;
+            const percentage = (completed / total) * 100;
+            
+            document.getElementById('global-stats').innerText = `${completed}/${total} OA`;
+            document.getElementById('global-progress-bar').style.width = `${percentage}%`;
+        }
+
+        function showNotification(text) {
+            const notif = document.getElementById('notification');
+            document.getElementById('notification-text').innerText = text;
+            notif.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                notif.classList.add('translate-y-20', 'opacity-0');
+            }, 2000);
+        }
+
+        function render() {
+            const filtered = oaData.filter(oa => 
+                oa.level === currentLevel && 
+                (currentEje === "Todos" || oa.eje === currentEje) &&
+                (oa.title.toLowerCase().includes(searchQuery) || oa.desc.toLowerCase().includes(searchQuery))
+            );
+
+            container.innerHTML = '';
+            
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                filtered.forEach(oa => {
+                    const isDone = completedOAs.has(oa.id);
+                    const ejeSlug = oa.eje.replace(" ", "-");
+                    const card = document.createElement('div');
+                    card.className = `card-transition bg-white rounded-xl border-2 p-6 cursor-pointer relative flex flex-col justify-between ${isDone ? 'border-green-400' : 'border-slate-100 shadow-sm'}`;
+                    card.onclick = () => toggleComplete(oa.id);
+                    
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="text-[10px] font-bold px-2 py-1 rounded bg-slate-100 text-slate-600 uppercase tracking-tighter">OA ${oa.id}</span>
+                                <div class="h-6 w-6 rounded-full border-2 flex items-center justify-center ${isDone ? 'bg-green-500 border-green-500' : 'border-slate-300'}">
+                                    ${isDone ? '<i class="fas fa-check text-[10px] text-white"></i>' : ''}
+                                </div>
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-lg mb-2">${oa.title}</h3>
+                            <p class="text-slate-600 text-sm leading-relaxed">${oa.desc}</p>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-slate-50 flex items-center justify-between">
+                            <span class="text-[10px] font-bold px-2 py-1 rounded badge-${ejeSlug}">${oa.eje}</span>
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">${currentLevel}° Básico</span>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
